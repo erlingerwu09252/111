@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>重量价值计算器与热敏打印</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a2980, #26d0ce);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background-color: rgba(255, 255, 255, 0.95);
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            width: 100%;
+            max-width: 900px;
+            padding: 30px;
+            transition: all 0.3s ease;
+        }
+        
+        .container:hover {
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.25);
+        }
+        
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 25px;
+            font-size: 28px;
+            position: relative;
+        }
+        
+        h1:after {
+            content: '';
+            display: block;
+            width: 100px;
+            height: 4px;
+            background: linear-gradient(to right, #3498db, #2c3e50);
+            margin: 10px auto;
+            border-radius: 2px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #34495e;
+            font-weight: 500;
+            font-size: 18px;
+        }
+        
+        input {
+            width: 100%;
+            padding: 14px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 18px;
+            transition: border-color 0.3s;
+        }
+        
+        input:focus {
+            border-color: #3498db;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.2);
+        }
+        
+        .buttons {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .btn-calculate {
+            background: linear-gradient(to right, #3498db, #2c3e50);
+            flex: 2;
+        }
+        
+        .btn-reset {
+            background: linear-gradient(to right, #e74c3c, #c0392b);
+            flex: 1;
+        }
+        
+        .btn-add-vehicle {
+            background: linear-gradient(to right, #f39c12, #e67e22);
+            flex: 1;
+        }
+        
+        .btn-fullscreen {
+            background: linear-gradient(to right, #16a085, #1abc9c);
+            flex: 1;
+        }
+        
+        .btn-connect {
+            background: linear-gradient(to right, #27ae60, #2ecc71);
+            flex: 1;
+        }
+        
+        .btn-print {
+            background: linear-gradient(to right, #9b59b6, #8e44ad);
+            flex: 1;
+        }
+        
+        button {
+            color: white;
+            border: none;
+            border-radius: 10px;
+            padding: 14px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            min-width: 120px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+        
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        button:disabled {
+            background: #95a5a6;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .result {
+            margin-top: 30px;
+            background-color: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            border-left: 5px solid #3498db;
+        }
+        
+        .timestamp {
+            text-align: center;
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #2c3e50;
+            background: linear-gradient(to right, #3498db, #2c3e50);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .result-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid #e9ecef;
+            font-size: 18px;
+        }
+        
+        .result-item:last-child {
+            border-bottom: none;
+        }
+        
+        .result-label {
+            font-weight: 500;
+            color: #495057;
+        }
+        
+        .result-value {
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        
+        .highlight {
+            color: #e74c3c;
+            font-size: 22px;
+            font-weight: 700;
+        }
+        
+        .vehicle-list {
+            margin-top: 20px;
+            background-color: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            border-left: 4px solid #f39c12;
+            max-height: 200px;
+            overflow-y: auto;
+            display: none;
+        }
+        
+        .vehicle-list h3 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+            font-size: 18px;
+        }
+        
+        .vehicle-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #e9ecef;
+            font-size: 14px;
+        }
+        
+        .vehicle-item:last-child {
+            border-bottom: none;
+        }
+        
+        .vehicle-info {
+            display: flex;
+            gap: 15px;
+        }
+        
+        .vehicle-net {
+            font-weight: 600;
+            color: #e74c3c;
+        }
+        
+        .multi-result {
+            background-color: #fff3cd;
+            border-left: 4px solid #ffc107;
+            margin-top: 15px;
+        }
+        
+        .multi-result .result-item {
+            border-bottom: 1px solid #ffeaa7;
+        }
+        
+        .print-section {
+            margin-top: 30px;
+            padding: 20px;
+            background-color: #f8f9fa;
+            border-radius: 10px;
+            border-left: 5px solid #9b59b6;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .print-section:before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 5px;
+            height: 100%;
+            background: linear-gradient(to bottom, #9b59b6, #8e44ad);
+        }
+        
+        .print-section h2 {
+            color: #8e44ad;
+            margin-bottom: 15px;
+            font-size: 24px;
+        }
+        
+        .status-bar {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .status-indicator {
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            margin-right: 10px;
+        }
+        
+        .status-connected {
+            background-color: #2ecc71;
+            box-shadow: 0 0 8px #2ecc71;
+        }
+        
+        .status-disconnected {
+            background-color: #e74c3c;
+        }
+        
+        .status-text {
+            font-weight: 500;
+            font-size: 18px;
+        }
+        
+        .log-container {
+            margin-top: 15px;
+            padding: 15px;
+            background-color: #2c3e50;
+            color: white;
+            border-radius: 8px;
+            max-height: 200px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 14px;
+        }
+        
+        .log-entry {
+            margin-bottom: 8px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .log-entry:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+        }
+        
+        .preview-section {
+            margin-top: 20px;
+            padding: 20px;
+            background-color: #fff;
+            border-radius: 8px;
+            border: 1px solid #e0e0e0;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.05);
+        }
+        
+        .preview-section h3 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        
+        .print-preview {
+            width: 280px;
+            min-height: 400px;
+            background-color: white;
+            margin: 0 auto;
+            padding: 15px;
+            border: 1px dashed #ccc;
+            font-family: monospace;
+            font-size: 16px;
+            line-height: 1.5;
+            white-space: pre;
+            overflow: hidden;
+            text-align: center;
+        }
+        
+        @media (max-width: 600px) {
+            .container {
+                padding: 20px;
+            }
+            
+            .buttons {
+                flex-direction: column;
+            }
+            
+            .timestamp {
+                font-size: 20px;
+            }
+            
+            button {
+                width: 100%;
+            }
+            
+            .print-preview {
+                width: 100%;
+            }
+            
+            .vehicle-info {
+                flex-direction: column;
+                gap: 5px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>重量价值计算器与热敏打印</h1>
+        
+        <div class="form-group">
+            <label for="heavy">重车 (公斤):</label>
+            <input type="number" id="heavy" placeholder="请输入重车重量" step="0.001" min="0" autofocus>
+        </div>
+        
+        <div class="form-group">
+            <label for="light">空车 (公斤):</label>
+            <input type="number" id="light" placeholder="请输入空车重量" step="0.001" min="0">
+        </div>
+        
+        <div class="form-group">
+            <label for="price">单价 (元/斤):</label>
+            <input type="number" id="price" placeholder="请输入每斤单价" step="0.001" min="0">
+        </div>
+        
+        <div class="buttons">
+            <button class="btn-calculate" id="calculateBtn">计算总数</button>
+            <button class="btn-reset" id="resetBtn">归零 (F1)</button>
+            <button class="btn-add-vehicle" id="addVehicleBtn">添加车辆 (F2)</button>
+            <button class="btn-fullscreen" id="fullscreenBtn">全屏模式</button>
+        </div>
+        
+        <!-- 多车信息列表 -->
+        <div class="vehicle-list" id="vehicleList" style="display: none;">
+            <h3>已添加车辆信息 (按F2继续添加，按回车计算汇总)</h3>
+            <div id="vehicleItems"></div>
+        </div>
+        
+        <div class="result" id="result" style="display: none;">
+            <div class="timestamp" id="timestamp"></div>
+            <div class="result-item">
+                <span class="result-label">重车:</span>
+                <span class="result-value" id="result-heavy">0</span> 公斤
+            </div>
+            <div class="result-item">
+                <span class="result-label">空车:</span>
+                <span class="result-value" id="result-light">0</span> 公斤
+            </div>
+            <div class="result-item">
+                <span class="result-label">净重:</span>
+                <span class="result-value" id="result-net">0</span> 公斤
+            </div>
+            <div class="result-item">
+                <span class="result-label">市斤:</span>
+                <span class="result-value" id="result-jin">0</span> 斤
+            </div>
+            <div class="result-item">
+                <span class="result-label">单价:</span>
+                <span class="result-value" id="result-price">0</span> 元/斤
+            </div>
+            <div class="result-item">
+                <span class="result-label">总金额:</span>
+                <span class="result-value highlight" id="result-total">0</span> 元
+            </div>
+        </div>
+        
+        <!-- 多车汇总结果 -->
+        <div class="result multi-result" id="multiResult" style="display: none;">
+            <div class="timestamp" id="multiTimestamp"></div>
+            <div class="result-item">
+                <span class="result-label">车辆总数:</span>
+                <span class="result-value" id="result-vehicle-count">0</span> 辆
+            </div>
+            <div class="result-item">
+                <span class="result-label">总净重:</span>
+                <span class="result-value" id="result-total-net">0</span> 公斤
+            </div>
+            <div class="result-item">
+                <span class="result-label">总市斤:</span>
+                <span class="result-value" id="result-total-jin">0</span> 斤
+            </div>
+            <div class="result-item">
+                <span class="result-label">总金额:</span>
+                <span class="result-value highlight" id="result-total-amount">0</span> 元
+            </div>
+        </div>
+        
+        <div class="print-section">
+            <h2>热敏打印功能</h2>
+            <div class="status-bar">
+                <div class="status-indicator status-disconnected" id="statusIndicator"></div>
+                <span class="status-text" id="statusText">未连接打印机</span>
+            </div>
+            
+            <div class="buttons">
+                <button class="btn-connect" id="connectBtn">连接打印机</button>
+                <button class="btn-print" id="printBtn" disabled>打印结果</button>
+            </div>
+            
+            <div class="log-container" id="logContainer">
+                <div class="log-entry">就绪。点击"连接打印机"开始。</div>
+            </div>
+            
+            <div class="preview-section">
+                <h3>打印预览 (80mm热敏纸)</h3>
+                <div class="print-preview" id="printPreview">
+251104 12:44:33
+1500-800
+1800-900
+单价2.50元/斤
+总净重700公斤
+总市斤1400斤
+总金额3500.00元
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 蓝牙打印机服务UUID和特征UUID
+        const PRINT_SERVICE_UUID = '000018f0-0000-1000-8000-00805f9b34fb';
+        const PRINT_CHARACTERISTIC_UUID = '00002af1-0000-1000-8000-00805f9b34fb';
+
+        // GBK编码映射表
+        const gbkMap = {
+            "粮": [0xC1, 0xB5],
+            "食": [0xCA, 0xB3],
+            "收": [0xCA, 0xD5],
+            "购": [0xB9, 0xBA],
+            "结": [0xBD, 0xE1],
+            "算": [0xCB, 0xE3],
+            "单": [0xB5, 0xA5],
+            "重": [0xD6, 0xD8],
+            "量": [0xC1, 0xBF],
+            "空": [0xBF, 0xD5],
+            "车": [0xB3, 0xB5],
+            "净": [0xBE, 0xBB],
+            "市": [0xCA, 0xD0],
+            "斤": [0xBD, 0xEF],
+            "价": [0xBC, 0xDB],
+            "钱": [0xC7, 0xAE],
+            "应": [0xD3, 0xA6],
+            "付": [0xB8, 0xB6],
+            "金": [0xBD, 0xF0],
+            "额": [0xB6, 0xEE],
+            "公": [0xB9, 0xAB],
+            "元": [0xD4, 0xAA],
+            "时": [0xCA, 0xB1],
+            "间": [0xBC, 0xE4],
+            "谢": [0xD0, 0xBB],
+            "惠": [0xBB, 0xDD],
+            "顾": [0xB9, 0xCB],
+            "！": [0xA3, 0xA1],
+            "：": [0xA3, 0xBA],
+            "年": [0xC4, 0xEA],
+            "月": [0xD4, 0xC2],
+            "日": [0xC8, 0xD5],
+            "总": [0xD7, 0xDC],
+            "金": [0xBD, 0xF0],
+            "额": [0xB6, 0xEE],
+            "¥": [0xA5],
+            ":": [0x3A],
+            "：": [0xA3, 0xBA],
+            "=": [0x3D],
+            "-": [0x2D]
+        };
+
+        // 格式化数字显示，不带小数部分时省略小数
+        function formatNumber(num) {
+            if (Number.isInteger(num)) {
+                return num.toString();
+            }
+            return num.toFixed(3).replace(/\.?0+$/, "");
+        }
+
+        class BluetoothPrinter {
+            constructor() {
+                this.bluetoothDevice = null;
+                this.bluetoothCharacteristic = null;
+                this.logCallback = null;
+                this.statusCallback = null;
+            }
+
+            setLogCallback(callback) {
+                this.logCallback = callback;
+            }
+
+            setStatusCallback(callback) {
+                this.statusCallback = callback;
+            }
+
+            addLog(message) {
+                if (this.logCallback) {
+                    this.logCallback(message);
+                }
+            }
+
+            updatePrinterStatus(isConnected, deviceName = '') {
+                if (this.statusCallback) {
+                    this.statusCallback(isConnected, deviceName);
+                }
+            }
+
+            async connectBluetoothPrinter() {
+                try {
+                    this.addLog("正在寻找蓝牙设备...");
+                    
+                    if (!navigator.bluetooth) {
+                        throw new Error('您的浏览器不支持Web Bluetooth API。请使用Chrome浏览器。');
+                    }
+                    
+                    const device = await navigator.bluetooth.requestDevice({
+                        filters: [{ services: [PRINT_SERVICE_UUID] }],
+                        optionalServices: [PRINT_SERVICE_UUID]
+                    });
+                    
+                    this.addLog(`找到设备: ${device.name || '未命名设备'}`);
+                    
+                    this.updatePrinterStatus(true, "连接中...");
+                    this.addLog("正在连接设备...");
+                    
+                    const server = await device.gatt.connect();
+                    this.addLog("连接到GATT服务器");
+                    
+                    const service = await server.getPrimaryService(PRINT_SERVICE_UUID);
+                    this.addLog("找到打印服务");
+                    
+                    const characteristic = await service.getCharacteristic(PRINT_CHARACTERISTIC_UUID);
+                    this.addLog("找到打印特性");
+                    
+                    this.bluetoothDevice = device;
+                    this.bluetoothCharacteristic = characteristic;
+                    
+                    this.updatePrinterStatus(true, device.name || '蓝牙打印机');
+                    this.addLog("蓝牙打印机连接成功！");
+                    
+                    device.addEventListener('gattserverdisconnected', () => this.onDisconnected());
+                    
+                    return true;
+                } catch (error) {
+                    console.error('连接失败:', error);
+                    this.addLog(`连接失败: ${error.message || '未知错误'}`);
+                    this.updatePrinterStatus(false);
+                    throw error;
+                }
+            }
+            
+            onDisconnected() {
+                this.addLog("蓝牙连接已断开");
+                this.updatePrinterStatus(false);
+                this.bluetoothDevice = null;
+                this.bluetoothCharacteristic = null;
+            }
+            
+            generatePrintContent(calculationResult, isMultiVehicle = false) {
+                if (!calculationResult) throw new Error('没有可打印的计算结果');
+                
+                const date = new Date();
+                const year = date.getFullYear().toString().slice(2);
+                const month = (date.getMonth() + 1).toString().padStart(2, '0');
+                const day = date.getDate().toString().padStart(2, '0');
+                const hours = date.getHours().toString().padStart(2, '0');
+                const minutes = date.getMinutes().toString().padStart(2, '0');
+                const seconds = date.getSeconds().toString().padStart(2, '0');
+                const formattedDate = `${year}${month}${day} ${hours}:${minutes}:${seconds}`;
+                
+                let content = '';
+                content += '\x1B\x40';
+                content += '\x1B\x33\x30';
+                content += '\x1B\x61\x01';
+                content += '\x1D\x21\x22';
+                content += `${formattedDate}\r\n\r\n`;
+                
+                if (isMultiVehicle && calculationResult.vehicles) {
+                    // 按单价分组车辆
+                    const priceGroups = {};
+                    calculationResult.vehicles.forEach(vehicle => {
+                        const priceKey = vehicle.price.toFixed(3);
+                        if (!priceGroups[priceKey]) {
+                            priceGroups[priceKey] = [];
+                        }
+                        priceGroups[priceKey].push(vehicle);
+                    });
+                    
+                    // 打印每个价格组的车辆
+                    Object.keys(priceGroups).forEach(priceKey => {
+                        const vehiclesInGroup = priceGroups[priceKey];
+                        
+                        // 打印该价格组的所有车辆
+                        vehiclesInGroup.forEach(vehicle => {
+                            content += `${formatNumber(vehicle.heavy)}-${formatNumber(vehicle.light)}\r\n`;
+                        });
+                        
+                        // 打印该价格组的单价
+                        content += `单价${formatNumber(parseFloat(priceKey))}元/斤\r\n\r\n`;
+                    });
+                    
+                    // 打印汇总信息
+                    content += `总净重${formatNumber(calculationResult.totalNetWeight)}公斤\r\n`;
+                    content += `总市斤${formatNumber(calculationResult.totalJin)}斤\r\n`;
+                    content += `总金额${calculationResult.totalAmount.toFixed(2)}元\r\n`;
+                } else {
+                    // 单次打印保持原有格式
+                    const { heavy, light, netWeight, jin, price, total } = calculationResult;
+                    content += `重车: ${formatNumber(heavy)} 公斤\r\n`;
+                    content += `空车: ${formatNumber(light)} 公斤\r\n`;
+                    content += `净重: ${formatNumber(netWeight)} 公斤\r\n`;
+                    content += `市斤: ${formatNumber(jin)} 斤\r\n`;
+                    content += `单价: ${formatNumber(price)} 元/斤\r\n`;
+                    content += `钱: ${total.toFixed(2)}\r\n\r\n`;
+                }
+                
+                content += '\r\n\r\n\r\n\r\n\r\n\r\n';
+                content += '\x1D\x56\x00';
+                
+                updatePrintPreview(calculationResult, isMultiVehicle, formattedDate);
+                
+                return content;
+            }
+            
+            stringToGbkBytes(str) {
+                try {
+                    const charArray = str.split('');
+                    const gbkBytes = [];
+                    
+                    for (const char of charArray) {
+                        if (gbkMap[char]) {
+                            gbkBytes.push(...gbkMap[char]);
+                        } else if (char.charCodeAt(0) < 0x80) {
+                            gbkBytes.push(char.charCodeAt(0));
+                        } else {
+                            try {
+                                const encoded = encodeURIComponent(char);
+                                if (encoded.startsWith('%') && encoded.length === 9) {
+                                    const byte1 = parseInt(encoded.substr(1, 2), 16);
+                                    const byte2 = parseInt(encoded.substr(4, 2), 16);
+                                    const byte3 = parseInt(encoded.substr(7, 2), 16);
+                                    gbkBytes.push(byte1, byte2, byte3);
+                                } else if (encoded.startsWith('%') && encoded.length === 6) {
+                                    const byte1 = parseInt(encoded.substr(1, 2), 16);
+                                    const byte2 = parseInt(encoded.substr(4, 2), 16);
+                                    gbkBytes.push(byte1, byte2);
+                                } else {
+                                    gbkBytes.push(0x3F);
+                                }
+                            } catch (e) {
+                                gbkBytes.push(0x3F);
+                            }
+                        }
+                    }
+                    
+                    return new Uint8Array(gbkBytes);
+                } catch (error) {
+                    console.error('GBK编码失败:', error);
+                    const encoder = new TextEncoder();
+                    return encoder.encode(str);
+                }
+            }
+            
+            async printResult(calculationResult, isMultiVehicle = false) {
+                if (!this.bluetoothCharacteristic) {
+                    throw new Error('请先连接蓝牙打印机');
+                }
+                
+                if (!calculationResult) {
+                    throw new Error('请先进行计算');
+                }
+                
+                try {
+                    this.addLog("开始打印...");
+                    
+                    const printContent = this.generatePrintContent(calculationResult, isMultiVehicle);
+                    this.addLog("打印内容已生成");
+                    
+                    const printData = this.stringToGbkBytes(printContent);
+                    this.addLog(`数据已编码 (长度: ${printData.length} 字节)`);
+                    
+                    const chunkSize = 20;
+                    for (let i = 0; i < printData.length; i += chunkSize) {
+                        const chunk = printData.slice(i, i + chunkSize);
+                        await this.bluetoothCharacteristic.writeValue(chunk);
+                    }
+                    
+                    this.addLog("打印任务已发送到打印机");
+                    return true;
+                } catch (error) {
+                    console.error('打印失败:', error);
+                    this.addLog(`打印失败: ${error.message}`);
+                    throw error;
+                }
+            }
+        }
+
+        // DOM元素引用
+        const heavyInput = document.getElementById('heavy');
+        const lightInput = document.getElementById('light');
+        const priceInput = document.getElementById('price');
+        const calculateBtn = document.getElementById('calculateBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const addVehicleBtn = document.getElementById('addVehicleBtn');
+        const connectBtn = document.getElementById('connectBtn');
+        const printBtn = document.getElementById('printBtn');
+        const fullscreenBtn = document.getElementById('fullscreenBtn');
+        const resultDiv = document.getElementById('result');
+        const multiResultDiv = document.getElementById('multiResult');
+        const vehicleListDiv = document.getElementById('vehicleList');
+        const vehicleItemsDiv = document.getElementById('vehicleItems');
+        const timestampDiv = document.getElementById('timestamp');
+        const multiTimestampDiv = document.getElementById('multiTimestamp');
+        const statusIndicator = document.getElementById('statusIndicator');
+        const statusText = document.getElementById('statusText');
+        const logContainer = document.getElementById('logContainer');
+        const printPreview = document.getElementById('printPreview');
+        
+        // 初始化蓝牙打印机
+        const printer = new BluetoothPrinter();
+        let calculationResult = null;
+        let multiCalculationResult = null;
+        let canPrint = false;
+        let vehicles = [];
+        
+        // 设置打印机的回调函数
+        printer.setLogCallback(function(message) {
+            const logEntry = document.createElement('div');
+            logEntry.className = 'log-entry';
+            logEntry.textContent = message;
+            logContainer.appendChild(logEntry);
+            logContainer.scrollTop = logContainer.scrollHeight;
+        });
+        
+        printer.setStatusCallback(function(isConnected, deviceName) {
+            if (isConnected) {
+                statusIndicator.className = 'status-indicator status-connected';
+                statusText.textContent = deviceName ? `已连接: ${deviceName}` : '已连接';
+                printBtn.disabled = false;
+            } else {
+                statusIndicator.className = 'status-indicator status-disconnected';
+                statusText.textContent = '未连接打印机';
+                printBtn.disabled = true;
+            }
+        });
+        
+        // 事件绑定
+        document.addEventListener('DOMContentLoaded', function() {
+            heavyInput.focus();
+            
+            calculateBtn.addEventListener('click', calculateTotal);
+            resetBtn.addEventListener('click', resetCalculator);
+            addVehicleBtn.addEventListener('click', addVehicle);
+            connectBtn.addEventListener('click', connectPrinter);
+            printBtn.addEventListener('click', printCalculationResult);
+            fullscreenBtn.addEventListener('click', toggleFullscreen);
+            
+            // 输入框回车键事件
+            heavyInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    lightInput.focus();
+                }
+            });
+            
+            lightInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    priceInput.focus();
+                }
+            });
+            
+            priceInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    calculateTotal();
+                }
+            });
+            
+            // 全局键盘事件监听
+            document.addEventListener('keydown', function(e) {
+                // F1键归零
+                if (e.key === 'F1' || e.keyCode === 112) {
+                    e.preventDefault();
+                    resetCalculator();
+                }
+                
+                // F2键添加车辆
+                if (e.key === 'F2' || e.keyCode === 113) {
+                    e.preventDefault();
+                    addVehicle();
+                }
+                
+                // 回车键打印（当有计算结果且打印机可用时）
+                if (e.key === 'Enter' && canPrint && !printBtn.disabled) {
+                    if (multiCalculationResult) {
+                        printMultiResult();
+                    } else if (calculationResult) {
+                        printSingleResult();
+                    }
+                }
+            });
+        });
+        
+        // 更新打印预览
+        function updatePrintPreview(calculationResult, isMultiVehicle = false, date) {
+            let previewContent = '';
+            
+            if (isMultiVehicle && calculationResult.vehicles) {
+                previewContent = `${date}\n`;
+                
+                // 按单价分组车辆
+                const priceGroups = {};
+                calculationResult.vehicles.forEach(vehicle => {
+                    const priceKey = vehicle.price.toFixed(3);
+                    if (!priceGroups[priceKey]) {
+                        priceGroups[priceKey] = [];
+                    }
+                    priceGroups[priceKey].push(vehicle);
+                });
+                
+                // 打印每个价格组的车辆
+                Object.keys(priceGroups).forEach(priceKey => {
+                    const vehiclesInGroup = priceGroups[priceKey];
+                    
+                    // 打印该价格组的所有车辆
+                    vehiclesInGroup.forEach(vehicle => {
+                        previewContent += `${formatNumber(vehicle.heavy)}-${formatNumber(vehicle.light)}\n`;
+                    });
+                    
+                    // 打印该价格组的单价
+                    previewContent += `单价${formatNumber(parseFloat(priceKey))}元/斤\n\n`;
+                });
+                
+                // 打印汇总信息
+                previewContent += `总净重${formatNumber(calculationResult.totalNetWeight)}公斤\n`;
+                previewContent += `总市斤${formatNumber(calculationResult.totalJin)}斤\n`;
+                previewContent += `总金额${calculationResult.totalAmount.toFixed(2)}元`;
+            } else {
+                const { heavy, light, netWeight, jin, price, total } = calculationResult;
+                previewContent = `${date}\n重车: ${formatNumber(heavy)} 公斤\n空车: ${formatNumber(light)} 公斤\n净重: ${formatNumber(netWeight)} 公斤\n市斤: ${formatNumber(jin)} 斤\n单价: ${formatNumber(price)} 元/斤\n钱: ${total.toFixed(2)}`;
+            }
+            
+            printPreview.textContent = previewContent;
+        }
+        
+        // 全屏模式切换
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(err => {
+                    console.error(`全屏请求错误: ${err.message}`);
+                });
+                fullscreenBtn.textContent = "退出全屏";
+            } else {
+                if (document.exitFullscreen) {
+                    document.exitFullscreen();
+                    fullscreenBtn.textContent = "全屏模式";
+                }
+            }
+        }
+        
+        // 添加车辆信息
+        function addVehicle() {
+            const heavy = parseFloat(heavyInput.value);
+            const light = parseFloat(lightInput.value);
+            const price = parseFloat(priceInput.value);
+            
+            if (isNaN(heavy) || isNaN(light) || isNaN(price)) {
+                alert("请输入有效的数值！");
+                return;
+            }
+            
+            if (heavy <= light) {
+                alert("重车必须大于空车！");
+                return;
+            }
+            
+            const netWeight = heavy - light;
+            const jin = netWeight * 2;
+            const amount = jin * price;
+            
+            const vehicle = {
+                heavy,
+                light,
+                netWeight,
+                jin,
+                price,
+                amount
+            };
+            
+            vehicles.push(vehicle);
+            
+            // 更新车辆列表显示
+            updateVehicleList();
+            
+            // 清空重车和空车输入框，保留单价
+            heavyInput.value = '';
+            lightInput.value = '';
+            heavyInput.focus();
+            
+            // 显示车辆列表
+            vehicleListDiv.style.display = 'block';
+            
+            printer.addLog(`已添加车辆 ${vehicles.length}，按F2继续添加，按回车计算总数`);
+        }
+        
+        // 更新车辆列表显示
+        function updateVehicleList() {
+            vehicleItemsDiv.innerHTML = '';
+            
+            vehicles.forEach((vehicle, index) => {
+                const vehicleItem = document.createElement('div');
+                vehicleItem.className = 'vehicle-item';
+                vehicleItem.innerHTML = `
+                    <div class="vehicle-info">
+                        <span>车辆 ${index + 1}:</span>
+                        <span>重${formatNumber(vehicle.heavy)}kg</span>
+                        <span>空${formatNumber(vehicle.light)}kg</span>
+                        <span class="vehicle-net">净${formatNumber(vehicle.netWeight)}kg</span>
+                        <span>${formatNumber(vehicle.price)}元/斤</span>
+                    </div>
+                    <div>${vehicle.amount.toFixed(2)}元</div>
+                `;
+                vehicleItemsDiv.appendChild(vehicleItem);
+            });
+        }
+        
+        // 计算总数（智能判断单次或多车）
+        function calculateTotal() {
+            // 如果已有车辆数据，则进行多车汇总计算
+            if (vehicles.length > 0) {
+                calculateMultiVehicle();
+            } else {
+                // 如果没有车辆数据，则进行单次计算
+                calculateSingle();
+            }
+        }
+        
+        // 计算单次（一车）
+        function calculateSingle() {
+            const heavy = parseFloat(heavyInput.value);
+            const light = parseFloat(lightInput.value);
+            const price = parseFloat(priceInput.value);
+            
+            if (isNaN(heavy) || isNaN(light) || isNaN(price)) {
+                alert("请输入有效的数值！");
+                return;
+            }
+            
+            if (heavy <= light) {
+                alert("重车必须大于空车！");
+                return;
+            }
+            
+            const netWeight = heavy - light;
+            const jin = netWeight * 2;
+            const total = jin * price;
+            
+            calculationResult = {
+                heavy,
+                light,
+                netWeight,
+                jin,
+                price,
+                total
+            };
+            
+            const now = new Date();
+            const year = now.getFullYear().toString().slice(2);
+            const month = (now.getMonth() + 1).toString().padStart(2, '0');
+            const day = now.getDate().toString().padStart(2, '0');
+            const hours = now.getHours().toString().padStart(2, '0');
+            const minutes = now.getMinutes().toString().padStart(2, '0');
+            const seconds = now.getSeconds().toString().padStart(2, '0');
+            const timestamp = `${year}${month}${day} ${hours}:${minutes}:${seconds}`;
+            
+            timestampDiv.textContent = timestamp;
+            
+            document.getElementById('result-heavy').textContent = formatNumber(heavy);
+            document.getElementById('result-light').textContent = formatNumber(light);
+            document.getElementById('result-net').textContent = formatNumber(netWeight);
+            document.getElementById('result-jin').textContent = formatNumber(jin);
+            document.getElementById('result-price').textContent = formatNumber(price);
+            document.getElementById('result-total').textContent = total.toFixed(2);
+            
+            resultDiv.style.display = 'block';
+            multiResultDiv.style.display = 'none';
+            vehicleListDiv.style.display = 'none';
+            
+            updatePrintPreview(calculationResult, false, timestamp);
+            
+            canPrint = true;
+            printer.addLog("单次计算完成！按回车键可打印结果");
+            
+            resultDiv.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        
+        // 计算多车汇总
+        function calculateMultiVehicle() {
+            if (vehicles.length === 0) {
+                alert("请先添加车辆信息！");
+                return;
+            }
+            
+            // 添加当前输入框中的车辆（如果已输入完整）
+            const heavy = parseFloat(heavyInput.value);
+            const light = parseFloat(lightInput.value);
+            const price = parseFloat(priceInput.value);
+            
+            if (!isNaN(heavy) && !isNaN(light) && !isNaN(price) && heavy > light) {
+                addVehicle();
+            }
+            
+            // 计算汇总
+            let totalNetWeight = 0;
+            let totalJin = 0;
+            let totalAmount = 0;
+            
+            vehicles.forEach(vehicle => {
+                totalNetWeight += vehicle.netWeight;
+                totalJin += vehicle.jin;
+                totalAmount += vehicle.amount;
+            });
+            
+            multiCalculationResult = {
+                vehicles: [...vehicles],
+                vehicleCount: vehicles.length,
+                totalNetWeight,
+                totalJin,
+                totalAmount
+            };
+            
+            const now = new Date();
+            const year = now.getFullYear().toString().slice(2);
+            const month = (now.getMonth() + 1).toString().padStart(2, '0');
+            const day = now.getDate().toString().padStart(2, '0');
+            const hours = now.getHours().toString().padStart(2, '0');
+            const minutes = now.getMinutes().toString().padStart(2, '0');
+            const seconds = now.getSeconds().toString().padStart(2, '0');
+            const timestamp = `${year}${month}${day} ${hours}:${minutes}:${seconds}`;
+            
+            multiTimestampDiv.textContent = timestamp;
+            
+            document.getElementById('result-vehicle-count').textContent = vehicles.length;
+            document.getElementById('result-total-net').textContent = formatNumber(totalNetWeight);
+            document.getElementById('result-total-jin').textContent = formatNumber(totalJin);
+            document.getElementById('result-total-amount').textContent = totalAmount.toFixed(2);
+            
+            resultDiv.style.display = 'none';
+            multiResultDiv.style.display = 'block';
+            
+            updatePrintPreview(multiCalculationResult, true, timestamp);
+            
+            canPrint = true;
+            printer.addLog(`多车汇总计算完成！共${vehicles.length}辆车，总金额${totalAmount.toFixed(2)}元，按回车键可打印结果`);
+            
+            multiResultDiv.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+        
+        function resetCalculator() {
+            heavyInput.value = '';
+            lightInput.value = '';
+            priceInput.value = '';
+            
+            resultDiv.style.display = 'none';
+            multiResultDiv.style.display = 'none';
+            vehicleListDiv.style.display = 'none';
+            
+            calculationResult = null;
+            multiCalculationResult = null;
+            vehicles = [];
+            vehicleItemsDiv.innerHTML = '';
+            
+            heavyInput.focus();
+            
+            printPreview.textContent = `251104 12:44:33\n1500-800\n1800-900\n单价2.50元/斤\n总净重700公斤\n总市斤1400斤\n总金额3500.00元`;
+            
+            canPrint = false;
+        }
+        
+        async function connectPrinter() {
+            try {
+                connectBtn.disabled = true;
+                connectBtn.textContent = "连接中...";
+                await printer.connectBluetoothPrinter();
+            } catch (error) {
+                alert(`连接失败: ${error.message}`);
+            } finally {
+                connectBtn.disabled = false;
+                connectBtn.textContent = "连接打印机";
+            }
+        }
+        
+        function printCalculationResult() {
+            if (multiCalculationResult) {
+                printMultiResult();
+            } else if (calculationResult) {
+                printSingleResult();
+            } else {
+                alert("请先进行计算");
+            }
+        }
+        
+        async function printSingleResult() {
+            if (!calculationResult) {
+                alert("请先进行计算");
+                return;
+            }
+            
+            try {
+                printBtn.disabled = true;
+                printBtn.textContent = "打印中...";
+                await printer.printResult(calculationResult, false);
+                canPrint = false;
+            } catch (error) {
+                alert(`打印失败: ${error.message}`);
+            } finally {
+                printBtn.disabled = false;
+                printBtn.textContent = "打印结果";
+            }
+        }
+        
+        async function printMultiResult() {
+            if (!multiCalculationResult) {
+                alert("请先进行多车汇总计算");
+                return;
+            }
+            
+            try {
+                printBtn.disabled = true;
+                printBtn.textContent = "打印中...";
+                await printer.printResult(multiCalculationResult, true);
+                canPrint = false;
+            } catch (error) {
+                alert(`打印失败: ${error.message}`);
+            } finally {
+                printBtn.disabled = false;
+                printBtn.textContent = "打印结果";
+            }
+        }
+    </script>
+</body>
+</html>
